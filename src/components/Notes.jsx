@@ -10,20 +10,39 @@ function Notes() {
 
       const [notes, setNotes] = useState([])
 
-  const [formData, setFormData] = useState(() => {
-    const savedDraft = localStorage.getItem('draft')
-    return savedDraft ? JSON.parse(savedDraft) : { title: '', body: '' }
-  })
+      const [loading, setLoading] = useState(true)
+      
+      const [error, setError] = useState('')
+
+      const [formData, setFormData] = useState(() => {
+        const savedDraft = localStorage.getItem('draft')
+        return savedDraft ? JSON.parse(savedDraft) : { title: '', body: '' }
+      })
 
       useEffect(() => {
-    async function loadNotes() {
-      const res = await fetch(API_URL + '/notes')
-      const data = await res.json()
-      setNotes(data)
-    }
-    
-    loadNotes()
-  }, [])
+        let ignore = false
+
+          async function loadNotes() {
+            try {
+              const res = await fetch(API_URL + '/notes')
+              if (!res.ok) {
+                throw new Error('The server answered ' + res.status)
+              }
+              const data = await res.json()
+              if (!ignore) setNotes(data)
+            } catch (err) {
+              if (!ignore) setError(err.message)
+            }
+            if (!ignore) setLoading(false)
+          }
+
+          loadNotes()
+
+          return () => {
+            ignore = true
+          }
+        }, [])
+
 
     const handleChange = (e) => {
     const { name, value } = e.target
@@ -133,7 +152,9 @@ function Notes() {
           ))}
         </ul>
 
-        {visibleNotes.length === 0 && (
+        {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
+        {error && <p className="text-lg text-[#b83f45]">{error}</p>}
+        {!loading && !error && visibleNotes.length === 0 && (
           <p className="text-lg text-[#949494]">No notes found</p>
         )}
 
